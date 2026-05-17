@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#0d6efd">
+    <link rel="manifest" href="/manifest.json">
+    <style>
+        /* Mobile Responsive */
+        @media (max-width: 768px) {
+            body { padding: 10px !important; }
+            .container-fluid { padding: 0 5px; }
+            h3 { font-size: 1.3rem !important; }
+            .card { margin-bottom: 10px !important; }
+            .row.g-2 { flex-direction: column; }
+            .row.g-2 > div { width: 100% !important; max-width: 100% !important; flex: none !important; margin-bottom: 8px; }
+            .d-flex.gap-2 { flex-wrap: wrap; }
+            .d-flex.justify-content-between { flex-direction: column; gap: 8px; }
+            .col-md-2, .col-md-3, .col-md-4, .col-md-9 { width: 100% !important; max-width: 100% !important; flex: none !important; }
+            table { font-size: 0.8rem; }
+            .table-scroll-container { max-height: none; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+            .action-buttons { flex-direction: column; gap: 4px !important; }
+            .btn-sm { padding: 0.4rem 0.6rem; font-size: 0.85rem; }
+            .btn { padding: 0.5rem 0.8rem; }
+            .form-control-sm { font-size: 0.9rem; padding: 0.4rem; }
+            .modal-dialog { margin: 10px; max-width: calc(100% - 20px); }
+            .customer-list { max-height: 300px !important; }
+            .customer-item { padding: 12px 10px; }
+            .summary .summary-row { font-size: 13px; }
+            .header-info { flex-direction: column; gap: 5px; }
+            .print-button button { margin-bottom: 5px; padding: 8px 15px; font-size: 13px; }
+            .nav-tabs .nav-link { padding: 0.4rem 0.6rem; font-size: 0.85rem; }
+            input[type="date"] { min-width: 0 !important; }
+            input[type="number"] { min-width: 0 !important; }
+        }
+        /* Touch-friendly */
+        .customer-row, .customer-item { min-height: 44px; }
+        .btn { min-height: 38px; touch-action: manipulation; }
+        /* PWA standalone mode */
+        @media (display-mode: standalone) {
+            body { padding-top: env(safe-area-inset-top) !important; }
+        }
+    </style>
+
+    <title>Detail Pelanggan - Tagihan Ayam</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <style>
+        body { padding: 30px; background-color: #f8f9fa; }
+        table td, table th { vertical-align: middle; text-align: center; }
+        h3 { font-weight: bold; }
+        .customer-list { max-height: 600px; overflow-y: auto; }
+        .customer-item { cursor: pointer; padding: 10px; border-bottom: 1px solid #ddd; transition: background-color 0.2s; }
+        .customer-item:hover { background-color: #e7f3ff; }
+        .customer-item.active { background-color: #0d6efd; color: white; }
+        .customer-item.active:hover { background-color: #0b5ed7; }
+        .action-buttons { display: flex; gap: 5px; justify-content: center; }
+        .btn-sm { padding: 0.25rem 0.5rem; font-size: 0.875rem; }
+        .table-scroll-container { max-height: 400px; overflow-y: auto; border: 1px solid #dee2e6; }
+        .table-scroll-container table { margin-bottom: 0; }
+        .table-scroll-container thead { position: sticky; top: 0; background-color: #f8f9fa; z-index: 10; }
+    </style>
+</head>
+<body>
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3>Detail Transaksi Pelanggan</h3>
+        <div>
+            <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">Kembali ke Dashboard</a>
+            <a href="{{ url_for('logout') }}" class="btn btn-secondary">Logout</a>
+        </div>
+    </div>
+    <div id="alertContainer"></div>
+    <div class="row">
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <ul class="nav nav-tabs card-header-tabs" role="tablist">
+                        <li class="nav-item"><a class="nav-link active text-white" id="active-tab" data-bs-toggle="tab" href="#active-customers" role="tab">Aktif</a></li>
+                        <li class="nav-item"><a class="nav-link text-white" id="archived-tab" data-bs-toggle="tab" href="#archived-customers" role="tab">Arsip</a></li>
+                    </ul>
+                </div>
+                <div class="card-body p-0 customer-list">
+                    <div class="tab-content">
+                        <div class="tab-pane fade show active" id="active-customers" role="tabpanel">
+                            {% if customers %}
+                                {% for c in customers %}
+                                    <div class="customer-item {{ 'active' if c.id == customer.id }}" onclick="window.location.href='{{ url_for('detail', customer_id=c.id) }}'">
+                                        <strong>{{ c.name }}</strong><br>
+                                        <small>Sisa: {{ c.sisa|number_format }}</small>
+                                    </div>
+                                {% endfor %}
+                            {% else %}
+                                <div class="p-3 text-center text-muted">Belum ada pelanggan</div>
+                            {% endif %}
+                        </div>
+                        <div class="tab-pane fade" id="archived-customers" role="tabpanel">
+                            {% if archived_customers %}
+                                {% for c in archived_customers %}
+                                    <div class="customer-item {{ 'active' if c.id == customer.id }}" onclick="window.location.href='{{ url_for('detail', customer_id=c.id) }}'">
+                                        <strong>{{ c.name }}</strong><br>
+                                        <small>Total: {{ c.total_tagihan|number_format }}</small><br>
+                                        <button class="btn btn-sm btn-success mt-2" onclick="restoreCustomer({{ c.id }}, event)">Pulihkan</button>
+                                    </div>
+                                {% endfor %}
+                            {% else %}
+                                <div class="p-3 text-center text-muted">Belum ada arsip pelanggan</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-9">
+            {% if customer %}
+                <div class="card mb-4">
+                    <div class="card-header bg-primary text-white"><h5 class="mb-0">Ringkasan - {{ customer.name }}</h5></div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-3"><div class="text-center"><h6 class="text-muted">Total Tagihan</h6><h4 class="text-primary" id="totalTagihan">{{ customer.total_tagihan|number_format }}</h4></div></div>
+                            <div class="col-md-3"><div class="text-center"><h6 class="text-muted">Total Dibayar</h6><h4 class="text-success">{{ customer.total_dibayar|number_format }}</h4></div></div>
+                            <div class="col-md-3"><div class="text-center"><h6 class="text-muted">Saldo</h6><h4 class="text-info" id="saldoPelanggan">{{ customer.saldo|number_format }}</h4></div></div>
+                            <div class="col-md-3"><div class="text-center"><h6 class="text-muted">Sisa Tagihan</h6><h4 class="{{ 'text-success' if customer.sisa <= 0 else 'text-danger' }}" id="sisaTagihan">{{ customer.sisa|number_format }}</h4></div></div>
+                        </div>
+                    </div>
+                </div>
+                {% if customer.sisa > 0 %}
+                <div class="card mb-4">
+                    <div class="card-header bg-success text-white">Tambah Pembayaran</div>
+                    <div class="card-body">
+                        <form action="{{ url_for('bayar', customer_id=customer.id) }}" method="post" class="row g-2 align-items-center" onsubmit="return validatePayment(this, {{ customer.sisa }})">
+                            <div class="col-md-3"><input type="date" name="pay_date" class="form-control" value="{{ today }}" required></div>
+                            <div class="col-md-4"><input type="number" name="dibayar" class="form-control" placeholder="Nominal pembayaran" min="1" step="0.01" required></div>
+                            <div class="col-md-2"><button type="submit" class="btn btn-success w-100">Bayar</button></div>
+                        </form>
+                    </div>
+                </div>
+                {% endif %}
+                <div class="card mb-4">
+                    <div class="card-header bg-secondary text-white">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span>Buat Nota</span>
+                            <button class="btn btn-sm btn-light" onclick="openInvoiceModal({{ customer.id }})">Buat Nota</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="card mb-4">
+                    <div class="card-header bg-info text-white">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span>Detail Transaksi</span>
+                            <form method="get" class="d-flex gap-2 align-items-center" style="margin: 0;">
+                                <input type="date" name="start_date" class="form-control form-control-sm" value="{{ start_date }}">
+                                <span>s/d</span>
+                                <input type="date" name="end_date" class="form-control form-control-sm" value="{{ end_date }}">
+                                <button type="submit" class="btn btn-sm btn-light">Filter</button>
+                                {% if filter_applied %}
+                                    <a href="{{ url_for('detail', customer_id=customer.id) }}" class="btn btn-sm btn-warning">Reset</a>
+                                {% endif %}
+                            </form>
+                        </div>
+                    </div>
+                    <div class="table-scroll-container">
+                        {% if filter_applied %}
+                            <div class="alert alert-info m-3">Filter diterapkan: {{ start_date }} s/d {{ end_date }}</div>
+                        {% endif %}
+                        <table class="table table-bordered table-striped">
+                            <thead class="table-light"><tr><th>Tanggal</th><th>Berat (kg)</th><th>Harga/kg</th><th>Total</th><th>Aksi</th></tr></thead>
+                            <tbody>
+                                {% if customer.transactions %}
+                                    {% for t in customer.transactions %}
+                                        <tr id="trans-{{ t.id }}">
+                                            <td>{{ t.trans_date }}</td>
+                                            <td>{{ t.weight_kg }}</td>
+                                            <td>{{ t.price_per_kg|number_format }}</td>
+                                            <td>{{ (t.weight_kg * t.price_per_kg)|number_format }}</td>
+                                            <td>
+                                                <div class="action-buttons">
+                                                    <button class="btn btn-warning btn-sm" onclick="openEditModal({{ t.id }}, '{{ t.trans_date }}', {{ t.weight_kg }}, {{ t.price_per_kg }})">Edit</button>
+                                                    <button class="btn btn-danger btn-sm" onclick="deleteTransaction({{ t.id }})">Hapus</button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                {% else %}
+                                    <tr><td colspan="5" class="text-center text-muted">Belum ada transaksi{% if filter_applied %} dalam periode ini{% endif %}</td></tr>
+                                {% endif %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header bg-warning text-dark">Riwayat Pembayaran</div>
+                    <div class="table-scroll-container">
+                        <table class="table table-bordered table-striped mb-0">
+                            <thead class="table-light"><tr><th>Tanggal Bayar</th><th>Nominal</th><th>Aksi</th></tr></thead>
+                            <tbody>
+                                {% if customer.payments %}
+                                    {% for p in customer.payments %}
+                                        <tr id="pay-{{ p.id }}">
+                                            <td>{{ p.pay_date }}</td>
+                                            <td>{% if p.amount < 0 %}{{ (-p.amount)|number_format }} -saldo{% else %}{{ p.amount|number_format }}{% endif %}</td>
+                                            <td>
+                                                <div class="action-buttons">
+                                                    <button class="btn btn-warning btn-sm" onclick="openEditPaymentModal({{ p.id }}, '{{ p.pay_date }}', {{ p.amount }})">Edit</button>
+                                                    <button class="btn btn-danger btn-sm" onclick="deletePayment({{ p.id }})">Hapus</button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                {% else %}
+                                    <tr><td colspan="3" class="text-center text-muted">Belum ada pembayaran{% if filter_applied %} dalam periode ini{% endif %}</td></tr>
+                                {% endif %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            {% else %}
+                <div class="alert alert-danger">Pelanggan tidak ditemukan</div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Edit Transaction Modal -->
+<div class="modal fade" id="editTransactionModal" tabindex="-1">
+    <div class="modal-dialog"><div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title">Edit Transaksi</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+            <form id="editTransactionForm">
+                <input type="hidden" id="transactionId" name="transaction_id">
+                <div class="mb-3"><label for="editDate" class="form-label">Tanggal</label><input type="date" class="form-control" id="editDate" name="trans_date" required></div>
+                <div class="mb-3"><label for="editWeight" class="form-label">Berat (kg)</label><input type="number" class="form-control" id="editWeight" name="weight_kg" step="0.01" min="0.01" required></div>
+                <div class="mb-3"><label for="editPrice" class="form-label">Harga/kg</label><input type="number" class="form-control" id="editPrice" name="price_per_kg" step="0.01" min="0.01" required></div>
+                <div class="mb-3"><label class="form-label">Total: <strong id="editTotal">0</strong></label></div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+            <button type="button" class="btn btn-primary" onclick="saveEditTransaction()">Simpan</button>
+        </div>
+    </div></div>
+</div>
+
+<!-- Edit Payment Modal -->
+<div class="modal fade" id="editPaymentModal" tabindex="-1">
+    <div class="modal-dialog"><div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title">Edit Pembayaran</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+            <form id="editPaymentForm">
+                <input type="hidden" id="paymentId" name="payment_id">
+                <div class="mb-3"><label for="editPayDate" class="form-label">Tanggal Pembayaran</label><input type="date" class="form-control" id="editPayDate" name="pay_date" required></div>
+                <div class="mb-3"><label for="editPayAmount" class="form-label">Nominal</label><input type="number" class="form-control" id="editPayAmount" name="amount" step="0.01" min="0.01" required></div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+            <button type="button" class="btn btn-primary" onclick="saveEditPayment()">Simpan</button>
+        </div>
+    </div></div>
+</div>
+
+<!-- Invoice Modal -->
+<div class="modal fade" id="invoiceModal" tabindex="-1">
+    <div class="modal-dialog modal-lg"><div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title">Buat Nota</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+            <form id="invoiceForm">
+                <div class="mb-3">
+                    <label class="form-label">Filter Berdasarkan Tanggal</label>
+                    <div class="row">
+                        <div class="col-md-6"><input type="date" id="filterStartDate" class="form-control"></div>
+                        <div class="col-md-6"><input type="date" id="filterEndDate" class="form-control"></div>
+                    </div>
+                    <small class="text-muted">Kosongkan untuk menampilkan semua data</small>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Informasi Rekening Bank (Opsional)</label>
+                    <input type="text" id="bankName" class="form-control mb-2" placeholder="Nama Bank">
+                    <input type="text" id="accountHolder" class="form-control mb-2" placeholder="Atas Nama">
+                    <input type="text" id="accountNumber" class="form-control" placeholder="Nomor Rekening">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Pilih Data untuk Nota</label>
+                    <div id="invoiceCheckboxes" style="max-height: 300px; overflow-y: auto; border: 1px solid #ddd; padding: 10px;"></div>
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+            <button type="button" class="btn btn-primary" onclick="generateInvoice()">Download Nota (PNG)</button>
+        </div>
+    </div></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script>
+let editModal, editPaymentModal, invoiceModal;
+document.addEventListener('DOMContentLoaded', function() {
+    editModal = new bootstrap.Modal(document.getElementById('editTransactionModal'));
+    editPaymentModal = new bootstrap.Modal(document.getElementById('editPaymentModal'));
+    invoiceModal = new bootstrap.Modal(document.getElementById('invoiceModal'));
+});
+
+function openEditModal(id, date, weight, price) {
+    document.getElementById('transactionId').value = id;
+    document.getElementById('editDate').value = date;
+    document.getElementById('editWeight').value = weight;
+    document.getElementById('editPrice').value = price;
+    updateEditTotal();
+    editModal.show();
+}
+function openEditPaymentModal(id, date, amount) {
+    document.getElementById('paymentId').value = id;
+    document.getElementById('editPayDate').value = date;
+    document.getElementById('editPayAmount').value = amount;
+    editPaymentModal.show();
+}
+function updateEditTotal() {
+    const w = parseFloat(document.getElementById('editWeight').value) || 0;
+    const p = parseFloat(document.getElementById('editPrice').value) || 0;
+    document.getElementById('editTotal').textContent = (w*p).toLocaleString('id-ID');
+}
+document.getElementById('editWeight').addEventListener('input', updateEditTotal);
+document.getElementById('editPrice').addEventListener('input', updateEditTotal);
+
+function ajaxPost(url, formData) {
+    return fetch(url, { method: 'POST', body: formData, headers: {'X-Requested-With': 'XMLHttpRequest'} });
+}
+
+function saveEditTransaction() {
+    const fd = new FormData();
+    fd.append('transaction_id', document.getElementById('transactionId').value);
+    fd.append('trans_date', document.getElementById('editDate').value);
+    fd.append('weight_kg', document.getElementById('editWeight').value);
+    fd.append('price_per_kg', document.getElementById('editPrice').value);
+    if (!fd.get('trans_date') || !parseFloat(fd.get('weight_kg')) || !parseFloat(fd.get('price_per_kg'))) {
+        showAlert('Semua field harus diisi dan lebih dari 0', 'danger'); return;
+    }
+    ajaxPost('{{ url_for("edit_transaction") }}', fd).then(r=>r.json()).then(data=>{
+        if(data.success){showAlert(data.message,'success');editModal.hide();setTimeout(()=>location.reload(),1000);}
+        else showAlert('Error: '+data.message,'danger');
+    }).catch(e=>showAlert('Error: '+e.message,'danger'));
+}
+function saveEditPayment() {
+    const fd = new FormData();
+    fd.append('payment_id', document.getElementById('paymentId').value);
+    fd.append('pay_date', document.getElementById('editPayDate').value);
+    fd.append('amount', document.getElementById('editPayAmount').value);
+    if (!fd.get('pay_date') || !parseFloat(fd.get('amount'))) {
+        showAlert('Semua field harus diisi', 'danger'); return;
+    }
+    ajaxPost('{{ url_for("edit_payment_route") }}', fd).then(r=>r.json()).then(data=>{
+        if(data.success){showAlert(data.message,'success');editPaymentModal.hide();setTimeout(()=>location.reload(),1000);}
+        else showAlert('Error: '+data.message,'danger');
+    }).catch(e=>showAlert('Error: '+e.message,'danger'));
+}
+function deleteTransaction(id) {
+    if(!confirm('Apakah Anda yakin ingin menghapus transaksi ini?')) return;
+    const fd = new FormData(); fd.append('transaction_id', id);
+    ajaxPost('{{ url_for("del_transaction") }}', fd).then(r=>r.json()).then(data=>{
+        if(data.success){showAlert(data.message,'success');document.getElementById('trans-'+id).remove();setTimeout(()=>location.reload(),1000);}
+        else showAlert('Error: '+data.message,'danger');
+    }).catch(e=>showAlert('Error: '+e.message,'danger'));
+}
+function deletePayment(id) {
+    if(!confirm('Apakah Anda yakin ingin menghapus pembayaran ini?')) return;
+    const fd = new FormData(); fd.append('payment_id', id);
+    ajaxPost('{{ url_for("del_payment") }}', fd).then(r=>r.json()).then(data=>{
+        if(data.success){showAlert(data.message,'success');document.getElementById('pay-'+id).remove();setTimeout(()=>location.reload(),1000);}
+        else showAlert('Error: '+data.message,'danger');
+    }).catch(e=>showAlert('Error: '+e.message,'danger'));
+}
+function restoreCustomer(id, event) {
+    event.stopPropagation();
+    if(!confirm('Pulihkan pelanggan ini?')) return;
+    const fd = new FormData(); fd.append('customer_id', id);
+    ajaxPost('{{ url_for("restore_customer_route") }}', fd).then(r=>r.json()).then(data=>{
+        if(data.success){showAlert(data.message,'success');setTimeout(()=>location.reload(),1000);}
+        else showAlert('Error: '+data.message,'danger');
+    }).catch(e=>showAlert('Error: '+e.message,'danger'));
+}
+function showAlert(message, type) {
+    const c = document.getElementById('alertContainer');
+    const id = 'alert-' + Date.now();
+    c.insertAdjacentHTML('beforeend', `<div id="${id}" class="alert alert-${type} alert-dismissible fade show" role="alert">${message}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>`);
+    setTimeout(()=>{const el=document.getElementById(id);if(el)el.remove();},5000);
+}
+function validatePayment(form, sisa) {
+    const d = parseFloat(form.querySelector('input[name="dibayar"]').value);
+    if(isNaN(d)||d<=0){alert('Nominal pembayaran harus lebih dari 0');return false;}
+    form.querySelector('button[type="submit"]').disabled=true;
+    form.querySelector('button[type="submit"]').textContent='Memproses...';
+    return true;
+}
+function openInvoiceModal(customerId) {
+    const ic = document.getElementById('invoiceCheckboxes'); ic.innerHTML = '';
+    const allData = [];
+    document.querySelectorAll('table tbody tr').forEach((row,i)=>{
+        const cells = row.querySelectorAll('td');
+        if(cells.length>=4){const d=cells[0].textContent.trim(),w=cells[1].textContent.trim(),p=cells[2].textContent.trim(),t=cells[3].textContent.trim();
+        if(d&&d!=='Belum ada transaksi')allData.push({type:'trans',date:d,label:`[TRANSAKSI] ${d} - ${w} kg @ ${p} = ${t}`});}
+    });
+    document.querySelectorAll('.table-scroll-container:last-child table tbody tr').forEach((row)=>{
+        const cells = row.querySelectorAll('td');
+        if(cells.length>=2){const d=cells[0].textContent.trim(),a=cells[1].textContent.trim();
+        if(d&&d!=='Belum ada pembayaran')allData.push({type:'pay',date:d,label:`[PEMBAYARAN] ${d} - ${a}`});}
+    });
+    allData.sort((a,b)=>new Date(a.date)-new Date(b.date));
+    allData.forEach((item,i)=>{
+        const div=document.createElement('div');div.className='form-check';
+        div.innerHTML=`<input class="form-check-input invoice-checkbox" type="checkbox" id="invoice-${i}" value="${i}" checked><label class="form-check-label" for="invoice-${i}">${item.label}</label>`;
+        ic.appendChild(div);
+    });
+    invoiceModal.show();
+}
+function generateInvoice() {
+    const sel=Array.from(document.querySelectorAll('.invoice-checkbox:checked')).map(c=>c.value);
+    if(sel.length===0){alert('Pilih minimal satu data');return;}
+    const fd = new FormData();
+    fd.append('customer_id','{{ customer.id }}');
+    fd.append('filter_start_date',document.getElementById('filterStartDate').value);
+    fd.append('filter_end_date',document.getElementById('filterEndDate').value);
+    fd.append('bank_name',document.getElementById('bankName').value);
+    fd.append('account_holder',document.getElementById('accountHolder').value);
+    fd.append('account_number',document.getElementById('accountNumber').value);
+    fetch('{{ url_for("generate_invoice") }}',{method:'POST',body:fd}).then(r=>r.text()).then(html=>{
+        const w=window.open();w.document.write(html);w.document.close();invoiceModal.hide();
+    }).catch(e=>showAlert('Error: '+e.message,'danger'));
+}
+</script>
+</body>
+</html>

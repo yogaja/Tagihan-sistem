@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#0d6efd">
+    <link rel="manifest" href="/manifest.json">
+    <style>
+        /* Mobile Responsive */
+        @media (max-width: 768px) {
+            body { padding: 10px !important; }
+            .container-fluid { padding: 0 5px; }
+            h3 { font-size: 1.3rem !important; }
+            .card { margin-bottom: 10px !important; }
+            .row.g-2 { flex-direction: column; }
+            .row.g-2 > div { width: 100% !important; max-width: 100% !important; flex: none !important; margin-bottom: 8px; }
+            .d-flex.gap-2 { flex-wrap: wrap; }
+            .d-flex.justify-content-between { flex-direction: column; gap: 8px; }
+            .col-md-2, .col-md-3, .col-md-4, .col-md-9 { width: 100% !important; max-width: 100% !important; flex: none !important; }
+            table { font-size: 0.8rem; }
+            .table-scroll-container { max-height: none; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+            .action-buttons { flex-direction: column; gap: 4px !important; }
+            .btn-sm { padding: 0.4rem 0.6rem; font-size: 0.85rem; }
+            .btn { padding: 0.5rem 0.8rem; }
+            .form-control-sm { font-size: 0.9rem; padding: 0.4rem; }
+            .modal-dialog { margin: 10px; max-width: calc(100% - 20px); }
+            .customer-list { max-height: 300px !important; }
+            .customer-item { padding: 12px 10px; }
+            .summary .summary-row { font-size: 13px; }
+            .header-info { flex-direction: column; gap: 5px; }
+            .print-button button { margin-bottom: 5px; padding: 8px 15px; font-size: 13px; }
+            .nav-tabs .nav-link { padding: 0.4rem 0.6rem; font-size: 0.85rem; }
+            input[type="date"] { min-width: 0 !important; }
+            input[type="number"] { min-width: 0 !important; }
+        }
+        /* Touch-friendly */
+        .customer-row, .customer-item { min-height: 44px; }
+        .btn { min-height: 38px; touch-action: manipulation; }
+        /* PWA standalone mode */
+        @media (display-mode: standalone) {
+            body { padding-top: env(safe-area-inset-top) !important; }
+        }
+    </style>
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nota - {{ customer_name }}</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Arial', sans-serif; background-color: #f5f5f5; padding: 20px; }
+        .container { max-width: 1200px; margin: 0 auto; background-color: white; padding: 40px; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
+        .header { text-align: center; margin-bottom: 30px; border-bottom: 3px solid #333; padding-bottom: 20px; }
+        .header h1 { font-size: 28px; margin-bottom: 10px; color: #333; }
+        .header-info { display: flex; justify-content: space-between; margin-top: 15px; font-size: 14px; color: #666; }
+        .customer-info { margin-bottom: 30px; padding: 15px; background-color: #f9f9f9; border-left: 4px solid #007bff; }
+        .customer-info h3 { color: #333; margin-bottom: 10px; font-size: 16px; }
+        .customer-info p { color: #666; font-size: 14px; margin: 5px 0; }
+        .bank-info { margin-bottom: 20px; padding: 15px; background-color: #f0f8ff; border-left: 4px solid #28a745; }
+        .bank-info h4 { color: #333; margin-bottom: 8px; font-size: 14px; }
+        .bank-info p { color: #666; font-size: 13px; margin: 3px 0; }
+        .section-title { font-size: 16px; font-weight: bold; color: #333; margin-bottom: 15px; padding-bottom: 10px; border-bottom: 2px solid #007bff; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+        table thead { background-color: #ff9800; color: white; }
+        table th { padding: 12px; text-align: left; font-weight: bold; border: 1px solid #ddd; font-size: 13px; }
+        table td { padding: 10px 12px; border: 1px solid #ddd; font-size: 13px; }
+        table tbody tr:nth-child(even) { background-color: #f9f9f9; }
+        .text-right { text-align: right; }
+        .summary { margin-top: 30px; padding: 20px; background-color: #f0f0f0; border-radius: 5px; max-width: 500px; margin-left: auto; }
+        .summary-row { display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 14px; }
+        .summary-row.total { font-size: 18px; font-weight: bold; color: #333; border-top: 2px solid #333; padding-top: 10px; margin-top: 10px; }
+        .footer { text-align: center; margin-top: 40px; padding-top: 20px; border-top: 1px solid #ddd; color: #666; font-size: 12px; }
+        .print-button { text-align: center; margin-bottom: 20px; }
+        .print-button button { padding: 10px 30px; background-color: #007bff; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 14px; margin-right: 10px; }
+        .print-button button:hover { background-color: #0056b3; }
+        .print-button .btn-back { background-color: #6c757d; }
+        .print-button .btn-back:hover { background-color: #5a6268; }
+        @media print { body { background-color: white; padding: 0; } .container { box-shadow: none; max-width: 100%; } .print-button { display: none; } .footer { page-break-inside: avoid; } }
+    </style>
+</head>
+<body>
+    <div class="print-button">
+        <button onclick="window.print()">🖨️ Cetak / Screenshot</button>
+        <button onclick="downloadNota()">⬇️ Download Nota</button>
+        <button class="btn-back" onclick="window.history.back()">← Kembali</button>
+    </div>
+    <div class="container">
+        <div class="header">
+            <h1>NOTA TRANSAKSI</h1>
+            <div class="header-info">
+                <div><strong>Tanggal:</strong> {{ generated_date }}</div>
+                <div><strong>Nama Pelanggan:</strong> {{ customer_name }}</div>
+            </div>
+        </div>
+        <div class="customer-info">
+            <h3>Informasi Pelanggan</h3>
+            <p><strong>Nama:</strong> {{ customer_name }}</p>
+            <p><strong>ID Pelanggan:</strong> {{ customer_id }}</p>
+        </div>
+        {% if bank_name or account_holder or account_number %}
+        <div class="bank-info">
+            <h4>Informasi Rekening Bank</h4>
+            {% if bank_name %}<p><strong>Nama Bank:</strong> {{ bank_name }}</p>{% endif %}
+            {% if account_holder %}<p><strong>Atas Nama:</strong> {{ account_holder }}</p>{% endif %}
+            {% if account_number %}<p><strong>Nomor Rekening:</strong> {{ account_number }}</p>{% endif %}
+        </div>
+        {% endif %}
+        <div class="section-title">Detail Transaksi dan Pembayaran</div>
+        <table>
+            <thead><tr><th>Tanggal</th><th>Berat (kg)</th><th>Harga/kg</th><th class="text-right">Total Transaksi</th><th>Tanggal Bayar</th><th class="text-right">Nominal Bayar</th></tr></thead>
+            <tbody>
+                {% set merged = {} %}
+                {% for t in transactions %}
+                    {% if t.trans_date not in merged %}{% set _ = merged.update({t.trans_date: {'transactions': [], 'payments': []}}) %}{% endif %}
+                    {% set _ = merged[t.trans_date]['transactions'].append(t) %}
+                {% endfor %}
+                {% for p in payments %}
+                    {% if p.pay_date not in merged %}{% set _ = merged.update({p.pay_date: {'transactions': [], 'payments': []}}) %}{% endif %}
+                    {% set _ = merged[p.pay_date]['payments'].append(p) %}
+                {% endfor %}
+                {% for date in merged.keys()|sort %}
+                    {% set data = merged[date] %}
+                    {% set tc = data.transactions|length %}
+                    {% set pc = data.payments|length %}
+                    {% set max_rows = [tc, pc]|max %}
+                    {% for i in range(max_rows) %}
+                    <tr>
+                        {% if i < tc %}
+                            <td>{{ data.transactions[i].trans_date }}</td>
+                            <td>{{ "%.2f"|format(data.transactions[i].weight_kg) }}</td>
+                            <td class="text-right">{{ data.transactions[i].price_per_kg|number_format }}</td>
+                            <td class="text-right">{{ (data.transactions[i].weight_kg * data.transactions[i].price_per_kg)|number_format }}</td>
+                        {% else %}
+                            <td>-</td><td>-</td><td>-</td><td>-</td>
+                        {% endif %}
+                        {% if i < pc %}
+                            <td>{{ data.payments[i].pay_date }}</td>
+                            <td class="text-right">{{ data.payments[i].amount|number_format }}</td>
+                        {% else %}
+                            <td>-</td><td>-</td>
+                        {% endif %}
+                    </tr>
+                    {% endfor %}
+                {% endfor %}
+            </tbody>
+        </table>
+        <div class="summary">
+            <div class="summary-row"><span>Total Transaksi:</span><span>{{ total_transactions|number_format }}</span></div>
+            <div class="summary-row"><span>Total Pembayaran:</span><span>{{ total_paid|number_format }}</span></div>
+            <div class="summary-row total"><span>Sisa Tagihan:</span><span>{{ balance|number_format }}</span></div>
+        </div>
+        <div class="footer">
+            <p>Nota ini dicetak otomatis oleh sistem Tagihan Ayam</p>
+            <p>Terima kasih atas kepercayaan Anda</p>
+        </div>
+    </div>
+    <script>
+    function downloadNota() {
+        const el = document.querySelector('.container');
+        const name = '{{ customer_name }}';
+        const ts = new Date().toISOString().slice(0,10);
+        const script = document.createElement('script');
+        script.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+        script.onload = function() {
+            html2canvas(el, {scale:2,useCORS:true,logging:false,backgroundColor:'#ffffff'}).then(canvas=>{
+                const link=document.createElement('a');link.href=canvas.toDataURL('image/png');
+                link.download=`Nota_${name}_${ts}.png`;link.click();
+            });
+        };
+        document.head.appendChild(script);
+    }
+    </script>
+</body>
+</html>

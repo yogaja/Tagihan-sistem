@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#0d6efd">
+    <link rel="manifest" href="/manifest.json">
+    <style>
+        /* Mobile Responsive */
+        @media (max-width: 768px) {
+            body { padding: 10px !important; }
+            .container-fluid { padding: 0 5px; }
+            h3 { font-size: 1.3rem !important; }
+            .card { margin-bottom: 10px !important; }
+            .row.g-2 { flex-direction: column; }
+            .row.g-2 > div { width: 100% !important; max-width: 100% !important; flex: none !important; margin-bottom: 8px; }
+            .d-flex.gap-2 { flex-wrap: wrap; }
+            .d-flex.justify-content-between { flex-direction: column; gap: 8px; }
+            .col-md-2, .col-md-3, .col-md-4, .col-md-9 { width: 100% !important; max-width: 100% !important; flex: none !important; }
+            table { font-size: 0.8rem; }
+            .table-scroll-container { max-height: none; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+            .action-buttons { flex-direction: column; gap: 4px !important; }
+            .btn-sm { padding: 0.4rem 0.6rem; font-size: 0.85rem; }
+            .btn { padding: 0.5rem 0.8rem; }
+            .form-control-sm { font-size: 0.9rem; padding: 0.4rem; }
+            .modal-dialog { margin: 10px; max-width: calc(100% - 20px); }
+            .customer-list { max-height: 300px !important; }
+            .customer-item { padding: 12px 10px; }
+            .summary .summary-row { font-size: 13px; }
+            .header-info { flex-direction: column; gap: 5px; }
+            .print-button button { margin-bottom: 5px; padding: 8px 15px; font-size: 13px; }
+            .nav-tabs .nav-link { padding: 0.4rem 0.6rem; font-size: 0.85rem; }
+            input[type="date"] { min-width: 0 !important; }
+            input[type="number"] { min-width: 0 !important; }
+        }
+        /* Touch-friendly */
+        .customer-row, .customer-item { min-height: 44px; }
+        .btn { min-height: 38px; touch-action: manipulation; }
+        /* PWA standalone mode */
+        @media (display-mode: standalone) {
+            body { padding-top: env(safe-area-inset-top) !important; }
+        }
+    </style>
+
+    <title>Login Admin</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <style>
+        body { background-color: #f3f4f6; }
+        .login-box { max-width: 400px; margin: 80px auto; background: #fff; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); padding: 30px; }
+        .btn-primary { width: 100%; }
+    </style>
+</head>
+<body>
+    <div class="login-box">
+        <h3 class="text-center mb-4">Login Admin</h3>
+        {% if error %}
+            <div class="alert alert-danger text-center">{{ error }}</div>
+        {% endif %}
+        <form action="{{ url_for('login') }}" method="post">
+            <div class="mb-3"><label>Username</label><input type="text" name="username" class="form-control" required autocomplete="off"></div>
+            <div class="mb-3"><label>Password</label><input type="password" name="password" class="form-control" required></div>
+            <button type="submit" class="btn btn-primary">Masuk</button>
+        </form>
+    </div>
+</body>
+</html>
